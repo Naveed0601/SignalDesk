@@ -1,9 +1,7 @@
 package SignalDesk.SignalDesk.Filter;
 
-import org.apache.catalina.util.RateLimiter;
 import org.springframework.stereotype.Component;
 
 @Component
-
-public class TokenBucketRateLimiterFilter {
+public class TokenBucketRateLimiterFilter extends AbstractGatewayFilterFactory<TokenBucketRateLimiterFilter.Config> {
 }
