@@ -30,8 +30,6 @@ public class RedisTokenBucketService {
             long currentTokens = token != null ? Long.parseLong(token) : rateLimiterProperties.getCapacity();
 
             if(currentTokens <= 0) return false;
-
-
             long descremented = jedis.decr(tokenKey);
             return descremented >= 0;
         }
@@ -69,7 +67,7 @@ public class RedisTokenBucketService {
 
           if(elaspedTime <= 0) return ;
 
-          long tokenToAdd = (elaspedTime * rateLimiterProperties.getCapacity()) / 1000;
+          long tokenToAdd = (elaspedTime * rateLimiterProperties.getRefillRate()) / 1000;
           if(tokenToAdd <= 0) return ;
 
           String tokenStr = jedis.get(tokenKey);
