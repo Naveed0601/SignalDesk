@@ -1,6 +1,6 @@
-package SignalDesk.SignalDesk.Config;
+package signaldesk.gateway.config;
 
-import SignalDesk.SignalDesk.Filter.TokenBucketRateLimiterFilter;
+import signaldesk.gateway.filter.TokenBucketRateLimiterFilter;
 import org.springframework.cloud.gateway.route.RouteLocator;
 import org.springframework.cloud.gateway.route.builder.RouteLocatorBuilder;
 import org.springframework.context.annotation.Bean;

@@ -1,6 +1,6 @@
-package SignalDesk.SignalDesk.Service;
+package signaldesk.gateway.service;
 
-import SignalDesk.SignalDesk.Config.RateLimiterProperties;
+import signaldesk.gateway.config.RateLimiterProperties;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import redis.clients.jedis.Jedis;

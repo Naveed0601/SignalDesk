@@ -1,6 +1,6 @@
-package SignalDesk.SignalDesk.Controller;
+package signaldesk.gateway.controller;
 
-import SignalDesk.SignalDesk.Service.RateLimiterService;
+import signaldesk.gateway.service.RateLimiterService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
