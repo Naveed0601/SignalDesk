@@ -27,7 +27,7 @@ public class StatusController {
     @GetMapping("/rate-limit/status")
     public Mono<ResponseEntity<Map<String, Object>>> getRateLimitStatus(ServerWebExchange exchange) {
         String clientId = getClientId(exchange);
-        return Mono.just(ResponseEntity.ok(Map.of("status", "UP", "service", "rate-limiting-gateway", "clientId", clientId, "capacity", rateLimiterService.getCapacity(clientId), "avaiableTokens", rateLimiterService.getCapacity(clientId))));
+        return Mono.just(ResponseEntity.ok(Map.of("status", "UP", "service", "rate-limiting-gateway", "clientId", clientId, "capacity", rateLimiterService.getCapacity(clientId), "avaiableTokens", rateLimiterService.getAvailableCapacity(clientId))));
     }
 
     public String getClientId(ServerWebExchange exchange) {
