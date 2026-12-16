@@ -1,4 +1,4 @@
-package SignalDesk.SignalDesk.Config;
+package signaldesk.gateway.config;
 
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;

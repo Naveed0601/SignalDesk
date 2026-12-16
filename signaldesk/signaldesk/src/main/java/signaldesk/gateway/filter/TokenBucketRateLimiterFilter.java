@@ -1,6 +1,6 @@
-package SignalDesk.SignalDesk.Filter;
+package signaldesk.gateway.filter;
 
-import SignalDesk.SignalDesk.Service.RateLimiterService;
+import signaldesk.gateway.service.RateLimiterService;
 import org.springframework.cloud.gateway.filter.GatewayFilter;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.server.reactive.ServerHttpRequest;
