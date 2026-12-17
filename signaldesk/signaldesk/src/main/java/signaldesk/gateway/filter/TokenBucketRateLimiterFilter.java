@@ -38,8 +38,10 @@ public class TokenBucketRateLimiterFilter extends AbstractGatewayFilterFactory<T
                 addRateLimitHeaders(response, clientId);
 
                 String errorBody = String.format(
-                  "{\"error\":\"Rate Limiter Exceeded\",\"clientId\":\"%s\"}"
+                        "{\"error\":\"Rate Limiter Exceeded\",\"clientId\":\"%s\"}",
+                        clientId
                 );
+
                 return response.writeWith(
                         Mono.just(response.bufferFactory().wrap(errorBody.getBytes(StandardCharsets.UTF_8)))
                 );
