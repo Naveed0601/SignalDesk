@@ -22,7 +22,6 @@ public class GatewayConfig {
                 .route("api-route", r -> r
                         .path("/api/**")
                         .filters(f -> f
-                                .stripPrefix(1)
                                 .filter(tokenBucketRateLimiterFilter.apply(
                                         new TokenBucketRateLimiterFilter.Config()
                                 ))
