@@ -53,7 +53,7 @@ public class TokenBucketRateLimiterFilter extends AbstractGatewayFilterFactory<T
 
     public String getClientId(ServerHttpRequest request) {
         String xForwardFor = request.getHeaders().getFirst("X-Forwarded-For");
-        if(xForwardFor == null && xForwardFor.isEmpty()){
+        if(xForwardFor != null && !xForwardFor.isEmpty()){
             return xForwardFor.split(",")[0].trim();
         }
 
