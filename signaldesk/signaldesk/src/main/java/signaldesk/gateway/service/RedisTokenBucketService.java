@@ -57,7 +57,6 @@ public class RedisTokenBucketService {
 
         long expiry = (long) Math.ceil((double) capacity / refillRate);
         String lastRefilStr = jedis.get(lastRefilKey);
-
         if (lastRefilStr == null) {
 
             jedis.setex(
@@ -67,7 +66,7 @@ public class RedisTokenBucketService {
             );
 
             jedis.setex(
-                    lastRefilStr,
+                    lastRefilKey,
                     expiry,
                     String.valueOf(now)
             );
