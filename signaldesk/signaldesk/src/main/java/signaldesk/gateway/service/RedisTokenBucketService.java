@@ -6,10 +6,8 @@ import org.springframework.stereotype.Service;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.JedisPool;
 
-// store token bucket state in Redis
-// manage tokens per client
-// handle token refill based on time
-// provide rate limiting logic
+import java.time.Duration;
+
 @Service
 @RequiredArgsConstructor
 public class RedisTokenBucketService {
@@ -22,14 +20,14 @@ public class RedisTokenBucketService {
 
     public boolean isAllowed(String clientId) {
         String tokenKey = TOKEN_KEY_PREFIX + clientId;
-        try(Jedis jedis = jedisPool.getResource()) {
+        try (Jedis jedis = jedisPool.getResource()) {
             refillTokens(clientId, jedis);
 
             String token = jedis.get(tokenKey);
 
             long currentTokens = token != null ? Long.parseLong(token) : rateLimiterProperties.getCapacity();
 
-            if(currentTokens <= 0) return false;
+            if (currentTokens <= 0) return false;
             long descremented = jedis.decr(tokenKey);
             return descremented >= 0;
         }
@@ -42,42 +40,70 @@ public class RedisTokenBucketService {
     public long getAvailableCapacity(String clientId) {
         String tokenKey = TOKEN_KEY_PREFIX + clientId;
 
-        try(Jedis jedis = jedisPool.getResource()) {
+        try (Jedis jedis = jedisPool.getResource()) {
             refillTokens(clientId, jedis);
             String token = jedis.get(tokenKey);
-            return  token != null ? Long.parseLong(token) : rateLimiterProperties.getCapacity();
+            return token != null ? Long.parseLong(token) : rateLimiterProperties.getCapacity();
         }
     }
 
     public void refillTokens(String clientId, Jedis jedis) {
-          String tokenKey = TOKEN_KEY_PREFIX + clientId;
-          String lastRefilKey = LAST_REFIL_KEY_PREFIX + clientId;
+        String tokenKey = TOKEN_KEY_PREFIX + clientId;
+        String lastRefilKey = LAST_REFIL_KEY_PREFIX + clientId;
 
-          long now = System.currentTimeMillis();
-          String lastRefilStr = jedis.get(lastRefilKey);
+        long now = System.currentTimeMillis();
+        long capacity = rateLimiterProperties.getCapacity();
+        long refillRate = rateLimiterProperties.getRefillRate();
 
-          if(lastRefilStr == null) {
-              jedis.set(tokenKey, String.valueOf(rateLimiterProperties.getCapacity()));
-              jedis.set(lastRefilKey, String.valueOf(now));
-              return;
-          }
+        long expiry = (long) Math.ceil((double) capacity / refillRate);
+        String lastRefilStr = jedis.get(lastRefilKey);
 
-          long lastRefillTime =  Long.parseLong(lastRefilStr);
-          long elaspedTime = now - lastRefillTime;
+        if (lastRefilStr == null) {
 
-          if(elaspedTime <= 0) return ;
+            jedis.setex(
+                    tokenKey,
+                    expiry,
+                    String.valueOf(capacity)
+            );
 
-          long tokenToAdd = (elaspedTime * rateLimiterProperties.getRefillRate()) / 1000;
-          if(tokenToAdd <= 0) return ;
+            jedis.setex(
+                    lastRefilStr,
+                    expiry,
+                    String.valueOf(now)
+            );
 
-          String tokenStr = jedis.get(tokenKey);
+            return;
+        }
 
-          long currentTokens = tokenStr != null ? Long.parseLong(tokenStr) : rateLimiterProperties.getCapacity();
-          long newTokens = Math.min(rateLimiterProperties.getCapacity(), currentTokens + tokenToAdd);
-          jedis.set(tokenKey, String.valueOf(newTokens));
-          jedis.set(lastRefilKey, String.valueOf(now));
+        long lastRefillTime = Long.parseLong(lastRefilStr);
+        long elaspedTime = now - lastRefillTime;
 
-          return;
+        if (elaspedTime <= 0) return;
+
+        long tokenToAdd = (elaspedTime * rateLimiterProperties.getRefillRate()) / 1000;
+        if (tokenToAdd <= 0) return;
+
+        String tokenStr = jedis.get(tokenKey);
+
+        long currentTokens = tokenStr != null ? Long.parseLong(tokenStr) : rateLimiterProperties.getCapacity();
+        long newTokens = Math.min(
+                capacity,
+                currentTokens + tokenToAdd
+        );
+
+        jedis.setex(
+                tokenKey,
+                expiry,
+                String.valueOf(newTokens)
+        );
+
+        jedis.setex(
+                lastRefilKey,
+                expiry,
+                String.valueOf(now)
+        );
+
+        return;
     }
 }
 
