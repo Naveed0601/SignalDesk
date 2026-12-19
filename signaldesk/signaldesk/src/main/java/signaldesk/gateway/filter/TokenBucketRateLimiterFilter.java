@@ -1,5 +1,6 @@
 package signaldesk.gateway.filter;
 
+import org.springframework.http.HttpHeaders;
 import signaldesk.gateway.service.RateLimiterService;
 import org.springframework.cloud.gateway.filter.GatewayFilter;
 import org.springframework.http.HttpStatus;
@@ -35,6 +36,8 @@ public class TokenBucketRateLimiterFilter extends AbstractGatewayFilterFactory<T
 
             if(!rateLimiterService.isAllwoed(clientId)){
                 response.setStatusCode(HttpStatus.TOO_MANY_REQUESTS);
+
+                response.getHeaders().set(HttpHeaders.RETRY_AFTER, "1");
                 addRateLimitHeaders(response, clientId);
 
                 String errorBody = String.format(
