@@ -44,8 +44,6 @@ public class RedisTokenBucketService {
         long capacity = rateLimiterProperties.getCapacity();
         long refillRate = rateLimiterProperties.getRefillRate();
 
-        long now = System.currentTimeMillis() / 1000;
-
         long expiry = (long) Math.ceil(
                 (double) capacity / refillRate
         );
@@ -60,7 +58,6 @@ public class RedisTokenBucketService {
                     List.of(
                             String.valueOf(capacity),
                             String.valueOf(refillRate),
-                            String.valueOf(now),
                             String.valueOf(expiry)
                     )
             );
@@ -82,7 +79,7 @@ public class RedisTokenBucketService {
             String token = jedis.get(tokenKey);
 
             return token != null
-                    ? Long.parseLong(token)
+                    ? (long) Double.parseDouble(token)
                     : rateLimiterProperties.getCapacity();
         }
     }
