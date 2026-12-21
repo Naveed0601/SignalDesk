@@ -29,6 +29,7 @@ public class RedisTokenBucketService {
 
     @PostConstruct
     public void loadLuaScript() throws IOException {
+
         ClassPathResource resource =
                 new ClassPathResource("scripts/token_bucket.lua");
 
@@ -36,7 +37,7 @@ public class RedisTokenBucketService {
                 resource.getContentAsString(StandardCharsets.UTF_8);
     }
 
-    public boolean isAllowed(String clientId) {
+    public RateLimitResult tryConsume(String clientId) {
 
         String tokenKey = TOKEN_KEY_PREFIX + clientId;
         String lastRefilKey = LAST_REFIL_KEY_PREFIX + clientId;
@@ -50,19 +51,30 @@ public class RedisTokenBucketService {
 
         try (Jedis jedis = jedisPool.getResource()) {
 
-            Object result = jedis.eval(
-                    tokenBucketScript,
-
-                    List.of(tokenKey, lastRefilKey),
-
-                    List.of(
-                            String.valueOf(capacity),
-                            String.valueOf(refillRate),
-                            String.valueOf(expiry)
-                    )
+            List<String> keys = List.of(
+                    tokenKey,
+                    lastRefilKey
             );
 
-            return Long.valueOf(1L).equals(result);
+            List<String> args = List.of(
+                    String.valueOf(capacity),
+                    String.valueOf(refillRate),
+                    String.valueOf(expiry)
+            );
+
+            List<?> reply = (List<?>) jedis.eval(
+                    tokenBucketScript,
+                    keys,
+                    args
+            );
+
+            boolean allowed =
+                    ((Number) reply.get(0)).longValue() == 1L;
+
+            long remaining =
+                    ((Number) reply.get(1)).longValue();
+
+            return new RateLimitResult(allowed, remaining);
         }
     }
 
@@ -84,4 +96,3 @@ public class RedisTokenBucketService {
         }
     }
 }
-

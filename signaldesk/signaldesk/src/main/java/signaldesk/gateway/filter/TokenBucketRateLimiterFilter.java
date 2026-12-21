@@ -34,7 +34,7 @@ public class TokenBucketRateLimiterFilter extends AbstractGatewayFilterFactory<T
 
             String clientId = getClientId(request);
 
-            if(!rateLimiterService.isAllwoed(clientId)){
+            if (!rateLimiterService.tryConsume(clientId).allowed()) {
                 response.setStatusCode(HttpStatus.TOO_MANY_REQUESTS);
 
                 response.getHeaders().set(HttpHeaders.RETRY_AFTER, "1");
@@ -58,23 +58,23 @@ public class TokenBucketRateLimiterFilter extends AbstractGatewayFilterFactory<T
 
     public String getClientId(ServerHttpRequest request) {
         String xForwardFor = request.getHeaders().getFirst("X-Forwarded-For");
-        if(xForwardFor != null && !xForwardFor.isEmpty()){
+        if (xForwardFor != null && !xForwardFor.isEmpty()) {
             return xForwardFor.split(",")[0].trim();
         }
 
         var remoteAddress = request.getRemoteAddress();
-        if(remoteAddress != null && remoteAddress.getHostName() != null){
+        if (remoteAddress != null && remoteAddress.getHostName() != null) {
             return remoteAddress.getAddress().getHostAddress();
         }
         return "unknown";
     }
 
-    private void addRateLimitHeaders(ServerHttpResponse response, String clientId){
+    private void addRateLimitHeaders(ServerHttpResponse response, String clientId) {
         response.getHeaders().add("X-RateLimit-Limit", String.valueOf(rateLimiterService.getCapacity(clientId)));
         response.getHeaders().add("X-RateLimit-Remaining", String.valueOf(rateLimiterService.getAvailableCapacity(clientId)));
     }
 
-    public static class Config{
+    public static class Config {
 
     }
 }

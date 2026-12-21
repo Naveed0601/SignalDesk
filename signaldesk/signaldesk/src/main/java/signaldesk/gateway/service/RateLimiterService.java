@@ -8,9 +8,10 @@ import org.springframework.stereotype.Service;
 public class RateLimiterService {
     private final RedisTokenBucketService redisTokenBucketService;
 
-    public boolean isAllwoed(String clientId) {
-        return redisTokenBucketService.isAllowed(clientId);
+    public RateLimitResult tryConsume(String clientId) {
+        return redisTokenBucketService.tryConsume(clientId);
     }
+
 
     public long getCapacity(String clientId) {
         return redisTokenBucketService.getCapacity(clientId);
@@ -19,5 +20,6 @@ public class RateLimiterService {
     public long getAvailableCapacity(String clientId) {
         return redisTokenBucketService.getAvailableCapacity(clientId);
     }
+
 
 }
