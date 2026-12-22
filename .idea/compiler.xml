@@ -19,12 +19,32 @@
         <module name="signaldesk (1) (signaldesk)" />
         <module name="SignalDesk" />
       </profile>
+      <profile name="Annotation profile for SignalDesk" enabled="true">
+        <sourceOutputDir name="target/generated-sources/annotations" />
+        <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
+        <outputRelativeToContentRoot value="true" />
+        <processorPath useClasspath="false">
+          <entry name="$MAVEN_REPOSITORY$/org/projectlombok/lombok/1.18.48/lombok-1.18.48.jar" />
+        </processorPath>
+        <module name="SignalDesk (1) (SignalDesk)" />
+      </profile>
+      <profile name="Annotation profile for signaldesk (2) (signaldesk)" enabled="true">
+        <sourceOutputDir name="target/generated-sources/annotations" />
+        <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
+        <outputRelativeToContentRoot value="true" />
+        <processorPath useClasspath="false">
+          <entry name="$MAVEN_REPOSITORY$/org/projectlombok/lombok/1.18.48/lombok-1.18.48.jar" />
+        </processorPath>
+        <module name="signaldesk (2) (signaldesk)" />
+      </profile>
     </annotationProcessing>
   </component>
   <component name="JavacSettings">
     <option name="ADDITIONAL_OPTIONS_OVERRIDE">
       <module name="SignalDesk" options="-parameters" />
+      <module name="SignalDesk (1) (SignalDesk)" options="-parameters" />
       <module name="signaldesk (1) (signaldesk)" options="-parameters" />
+      <module name="signaldesk (2) (signaldesk)" options="-parameters" />
     </option>
   </component>
 </project>

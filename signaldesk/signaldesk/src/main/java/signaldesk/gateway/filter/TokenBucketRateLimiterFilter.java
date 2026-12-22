@@ -1,4 +1,3 @@
-
 package signaldesk.gateway.filter;
 
 import org.springframework.http.HttpHeaders;
@@ -15,13 +14,11 @@ import reactor.core.publisher.Mono;
 import java.nio.charset.StandardCharsets;
 
 @Component
-public class TokenBucketRateLimiterFilter
-        extends AbstractGatewayFilterFactory<TokenBucketRateLimiterFilter.Config> {
+public class TokenBucketRateLimiterFilter extends AbstractGatewayFilterFactory<TokenBucketRateLimiterFilter.Config> {
 
     private final RateLimiterService rateLimiterService;
 
-    public TokenBucketRateLimiterFilter(
-            RateLimiterService rateLimiterService) {
+    public TokenBucketRateLimiterFilter(RateLimiterService rateLimiterService) {
         this.rateLimiterService = rateLimiterService;
     }
 
@@ -40,50 +37,32 @@ public class TokenBucketRateLimiterFilter
 
             String clientId = getClientId(request);
 
-            RateLimitResult result =
-                    rateLimiterService.tryConsume(clientId);
+            return rateLimiterService.tryConsume(clientId).flatMap(result -> {
 
-            response.getHeaders().set(
-                    "X-RateLimit-Limit",
-                    String.valueOf(rateLimiterService.getCapacity(clientId))
-            );
+                response.getHeaders().set("X-RateLimit-Limit", String.valueOf(rateLimiterService.getCapacity(clientId)));
 
-            response.getHeaders().set(
-                    "X-RateLimit-Remaining",
-                    String.valueOf(result.remaining())
-            );
+                response.getHeaders().set("X-RateLimit-Remaining", String.valueOf(result.remaining()));
 
-            if (!result.allowed()) {
+                if (!result.allowed()) {
 
-                response.setStatusCode(HttpStatus.TOO_MANY_REQUESTS);
+                    response.setStatusCode(HttpStatus.TOO_MANY_REQUESTS);
 
-                response.getHeaders().set(
-                        HttpHeaders.RETRY_AFTER,
-                        "1"
-                );
+                    response.getHeaders().set(HttpHeaders.RETRY_AFTER, "1");
 
-                String errorBody = String.format(
-                        "{\"error\":\"Rate Limiter Exceeded\",\"clientId\":\"%s\"}",
-                        clientId
-                );
+                    String errorBody = String.format("{\"error\":\"Rate Limiter Exceeded\",\"clientId\":\"%s\"}", clientId);
 
-                return response.writeWith(
-                        Mono.just(
-                                response.bufferFactory().wrap(
-                                        errorBody.getBytes(StandardCharsets.UTF_8)
-                                )
-                        )
-                );
-            }
+                    return response.writeWith(Mono.just(response.bufferFactory().wrap(errorBody.getBytes(StandardCharsets.UTF_8))));
+                }
 
-            return chain.filter(exchange);
+                return chain.filter(exchange);
+            });
         };
     }
 
+
     public String getClientId(ServerHttpRequest request) {
 
-        String xForwardFor =
-                request.getHeaders().getFirst("X-Forwarded-For");
+        String xForwardFor = request.getHeaders().getFirst("X-Forwarded-For");
 
         if (xForwardFor != null && !xForwardFor.isEmpty()) {
             return xForwardFor.split(",")[0].trim();

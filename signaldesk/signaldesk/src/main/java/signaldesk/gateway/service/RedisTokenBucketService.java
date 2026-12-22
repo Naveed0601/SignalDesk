@@ -2,11 +2,12 @@ package signaldesk.gateway.service;
 
 import jakarta.annotation.PostConstruct;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.data.redis.core.ReactiveStringRedisTemplate;
+import org.springframework.data.redis.core.script.DefaultRedisScript;
+import reactor.core.publisher.Mono;
 import signaldesk.gateway.config.RateLimiterProperties;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import redis.clients.jedis.Jedis;
-import redis.clients.jedis.JedisPool;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -16,7 +17,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class RedisTokenBucketService {
 
-    private final JedisPool jedisPool;
+    private final ReactiveStringRedisTemplate redisTemplate;
     private final RateLimiterProperties rateLimiterProperties;
 
     private static final String TOKEN_KEY_PREFIX =
@@ -25,7 +26,7 @@ public class RedisTokenBucketService {
     private static final String LAST_REFIL_KEY_PREFIX =
             "RATE_LIMITER:LAST_REFIL:";
 
-    private String tokenBucketScript;
+    private DefaultRedisScript<List> tokenBucketScript;
 
     @PostConstruct
     public void loadLuaScript() throws IOException {
@@ -33,11 +34,15 @@ public class RedisTokenBucketService {
         ClassPathResource resource =
                 new ClassPathResource("scripts/token_bucket.lua");
 
-        tokenBucketScript =
+        String script =
                 resource.getContentAsString(StandardCharsets.UTF_8);
+
+        tokenBucketScript = new DefaultRedisScript<>();
+        tokenBucketScript.setScriptText(script);
+        tokenBucketScript.setResultType(List.class);
     }
 
-    public RateLimitResult tryConsume(String clientId) {
+    public Mono<RateLimitResult> tryConsume(String clientId) {
 
         String tokenKey = TOKEN_KEY_PREFIX + clientId;
         String lastRefilKey = LAST_REFIL_KEY_PREFIX + clientId;
@@ -49,50 +54,50 @@ public class RedisTokenBucketService {
                 (double) capacity / refillRate
         );
 
-        try (Jedis jedis = jedisPool.getResource()) {
+        List<String> keys = List.of(
+                tokenKey,
+                lastRefilKey
+        );
 
-            List<String> keys = List.of(
-                    tokenKey,
-                    lastRefilKey
-            );
+        String[] args = {
+                String.valueOf(capacity),
+                String.valueOf(refillRate),
+                String.valueOf(expiry)
+        };
 
-            List<String> args = List.of(
-                    String.valueOf(capacity),
-                    String.valueOf(refillRate),
-                    String.valueOf(expiry)
-            );
+        return redisTemplate.execute(
+                        tokenBucketScript,
+                        keys,
+                        (Object[]) args
+                )
+                .single()
+                .map(reply -> {
 
-            List<?> reply = (List<?>) jedis.eval(
-                    tokenBucketScript,
-                    keys,
-                    args
-            );
+                    boolean allowed =
+                            Long.parseLong(
+                                    String.valueOf(reply.get(0))
+                            ) == 1L;
 
-            boolean allowed =
-                    ((Number) reply.get(0)).longValue() == 1L;
+                    long remaining =
+                            Long.parseLong(
+                                    String.valueOf(reply.get(1))
+                            );
 
-            long remaining =
-                    ((Number) reply.get(1)).longValue();
-
-            return new RateLimitResult(allowed, remaining);
-        }
+                    return new RateLimitResult(allowed, remaining);
+                });
     }
 
     public long getCapacity(String clientId) {
         return rateLimiterProperties.getCapacity();
     }
 
-    public long getAvailableCapacity(String clientId) {
+    public Mono<Long> getAvailableCapacity(String clientId) {
 
         String tokenKey = TOKEN_KEY_PREFIX + clientId;
 
-        try (Jedis jedis = jedisPool.getResource()) {
-
-            String token = jedis.get(tokenKey);
-
-            return token != null
-                    ? (long) Double.parseDouble(token)
-                    : rateLimiterProperties.getCapacity();
-        }
+        return redisTemplate.opsForValue()
+                .get(tokenKey)
+                .map(token -> (long) Double.parseDouble(token))
+                .defaultIfEmpty(rateLimiterProperties.getCapacity());
     }
 }
