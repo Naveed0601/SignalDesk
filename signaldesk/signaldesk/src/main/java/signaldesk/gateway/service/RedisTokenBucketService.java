@@ -8,11 +8,13 @@ import reactor.core.publisher.Mono;
 import signaldesk.gateway.config.RateLimiterProperties;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import lombok.extern.slf4j.Slf4j;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class RedisTokenBucketService {
@@ -84,6 +86,9 @@ public class RedisTokenBucketService {
                             );
 
                     return new RateLimitResult(allowed, remaining);
+                }).onErrorResume(e -> {
+                    log.warn("Redis failed, allowing request: {}", e.toString());
+                    return Mono.just(new RateLimitResult(true, capacity));
                 });
     }
 
