@@ -67,11 +67,11 @@ public class TokenBucketRateLimiterFilter extends AbstractGatewayFilterFactory<T
             return "Service: " + serviceName.trim();
         }
 
-        String xForwardFor = request.getHeaders().getFirst("X-Forwarded-For");
+        /*String xForwardFor = request.getHeaders().getFirst("X-Forwarded-For");
 
         if (xForwardFor != null && !xForwardFor.isEmpty()) {
             return xForwardFor.split(",")[0].trim();
-        }
+        }*/
 
         var remoteAddress = request.getRemoteAddress();
 
