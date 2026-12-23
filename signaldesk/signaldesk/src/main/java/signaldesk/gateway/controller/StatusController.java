@@ -27,17 +27,23 @@ public class StatusController {
     @GetMapping("/rate-limit/status")
     public Mono<ResponseEntity<Map<String, Object>>> getRateLimitStatus(ServerWebExchange exchange) {
         String clientId = getClientId(exchange);
-        return Mono.just(ResponseEntity.ok(Map.of("status", "UP", "service", "rate-limiting-gateway", "clientId", clientId, "capacity", rateLimiterService.getCapacity(clientId), "avaiableTokens", rateLimiterService.getAvailableCapacity(clientId))));
+        return rateLimiterService.getAvailableCapacity(clientId)
+                .map(tokens -> ResponseEntity.ok(Map.of(
+                        "status", "UP",
+                        "service", "rate-limiting-gateway",
+                        "clientId", clientId,
+                        "capacity", rateLimiterService.getCapacity(clientId),
+                        "availableTokens", tokens)));
     }
 
     public String getClientId(ServerWebExchange exchange) {
         String xForwardFor = exchange.getRequest().getHeaders().getFirst("X-Forwarded-For");
-        if(xForwardFor == null && xForwardFor.isEmpty()){
+        if (xForwardFor != null && !xForwardFor.isEmpty()) {
             return xForwardFor.split(",")[0].trim();
         }
 
         var remoteAddress = exchange.getRequest().getRemoteAddress();
-        if(remoteAddress != null && remoteAddress.getHostName() != null){
+        if (remoteAddress != null && remoteAddress.getHostName() != null) {
             return remoteAddress.getAddress().getHostName();
         }
 
