@@ -37,6 +37,10 @@ public class StatusController {
     }
 
     public String getClientId(ServerWebExchange exchange) {
+        String serviceName = exchange.getRequest().getHeaders().getFirst("X-Service-Name");
+        if (serviceName != null && !serviceName.isBlank()) {
+            return "Service: " + serviceName.trim();
+        }
         String xForwardFor = exchange.getRequest().getHeaders().getFirst("X-Forwarded-For");
         if (xForwardFor != null && !xForwardFor.isEmpty()) {
             return xForwardFor.split(",")[0].trim();
