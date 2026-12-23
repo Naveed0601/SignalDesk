@@ -44,7 +44,7 @@ public class StatusController {
 
         var remoteAddress = exchange.getRequest().getRemoteAddress();
         if (remoteAddress != null && remoteAddress.getHostName() != null) {
-            return remoteAddress.getAddress().getHostName();
+            return remoteAddress.getAddress().getHostAddress();
         }
 
         return "unknown";
