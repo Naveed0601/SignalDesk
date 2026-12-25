@@ -25,6 +25,6 @@ public class ClientIdResolver {
             return remoteAddress.getAddress().getHostAddress();
         }
 
-        return "unKnown";
+        return "unknown";
     }
 }
