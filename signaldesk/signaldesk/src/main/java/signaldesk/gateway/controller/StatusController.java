@@ -41,16 +41,7 @@ public class StatusController {
         if (serviceName != null && !serviceName.isBlank()) {
             return "Service: " + serviceName.trim();
         }
-//        String xForwardFor = exchange.getRequest().getHeaders().getFirst("X-Forwarded-For");
-//        if (xForwardFor != null && !xForwardFor.isEmpty()) {
-//            return xForwardFor.split(",")[0].trim();
-//        }
-
-        var remoteAddress = exchange.getRequest().getRemoteAddress();
-        if (remoteAddress != null && remoteAddress.getHostName() != null) {
-            return remoteAddress.getAddress().getHostAddress();
-        }
-
+        
         return "unknown";
     }
 

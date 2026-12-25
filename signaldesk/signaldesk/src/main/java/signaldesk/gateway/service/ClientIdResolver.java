@@ -15,7 +15,7 @@ public class ClientIdResolver {
 
         for (var entry : properties.getApiKeys().entrySet()) {
             if (entry.getValue().equals(apiKey)) {
-
+                return "Service: " + entry.getKey();
             }
         }
 
