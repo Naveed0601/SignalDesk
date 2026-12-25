@@ -1,7 +1,7 @@
 package signaldesk.gateway.service;
 
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.server.ServerHttpRequest;
+import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.stereotype.Component;
 import signaldesk.gateway.config.RateLimiterProperties;
 

@@ -1,6 +1,7 @@
 package signaldesk.gateway.filter;
 
 import org.springframework.http.HttpHeaders;
+import signaldesk.gateway.service.ClientIdResolver;
 import signaldesk.gateway.service.RateLimitResult;
 import signaldesk.gateway.service.RateLimiterService;
 import org.springframework.cloud.gateway.filter.GatewayFilter;
@@ -17,9 +18,12 @@ import java.nio.charset.StandardCharsets;
 public class TokenBucketRateLimiterFilter extends AbstractGatewayFilterFactory<TokenBucketRateLimiterFilter.Config> {
 
     private final RateLimiterService rateLimiterService;
+    private final ClientIdResolver clientIdResolver;
 
-    public TokenBucketRateLimiterFilter(RateLimiterService rateLimiterService) {
+    public TokenBucketRateLimiterFilter(RateLimiterService rateLimiterService, ClientIdResolver clientIdResolver) {
         this.rateLimiterService = rateLimiterService;
+        this.clientIdResolver = clientIdResolver;
+
     }
 
     @Override
@@ -35,7 +39,7 @@ public class TokenBucketRateLimiterFilter extends AbstractGatewayFilterFactory<T
             ServerHttpRequest request = exchange.getRequest();
             ServerHttpResponse response = exchange.getResponse();
 
-            String clientId = getClientId(request);
+            String clientId = clientIdResolver.resolve(request);
 
             return rateLimiterService.tryConsume(clientId).flatMap(result -> {
 
@@ -57,23 +61,6 @@ public class TokenBucketRateLimiterFilter extends AbstractGatewayFilterFactory<T
                 return chain.filter(exchange);
             });
         };
-    }
-
-
-    public String getClientId(ServerHttpRequest request) {
-
-        String serviceName = request.getHeaders().getFirst("X-Service-Name");
-        if (serviceName != null && !serviceName.isBlank()) {
-            return "Service: " + serviceName.trim();
-        }
-
-        /*String xForwardFor = request.getHeaders().getFirst("X-Forwarded-For");
-
-        if (xForwardFor != null && !xForwardFor.isEmpty()) {
-            return xForwardFor.split(",")[0].trim();
-        }*/
-
-        return "unknown";
     }
 
     public static class Config {
