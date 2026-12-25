@@ -73,12 +73,6 @@ public class TokenBucketRateLimiterFilter extends AbstractGatewayFilterFactory<T
             return xForwardFor.split(",")[0].trim();
         }*/
 
-        var remoteAddress = request.getRemoteAddress();
-
-        if (remoteAddress != null && remoteAddress.getAddress() != null) {
-            return remoteAddress.getAddress().getHostAddress();
-        }
-
         return "unknown";
     }
 
